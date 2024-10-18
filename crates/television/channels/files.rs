@@ -15,18 +15,18 @@ use crate::{
 };
 use crate::{fuzzy::MATCHER, utils::strings::PRINTABLE_ASCII_THRESHOLD};
 
-pub(crate) struct Channel {
+pub struct Channel {
     matcher: Nucleo<DirEntry>,
     last_pattern: String,
     result_count: u32,
     total_count: u32,
     running: bool,
-    // TODO: cache results (to make deleting characters smoother) but like
+    // PERF: cache results (to make deleting characters smoother) but like
     // a shallow cache (maybe more like a stack actually? so we just pop result sets)
 }
 
 impl Channel {
-    pub(crate) fn new() -> Self {
+    pub fn new() -> Self {
         let matcher = Nucleo::new(
             Config::DEFAULT.match_paths(),
             Arc::new(|| {}),
@@ -126,7 +126,8 @@ impl TelevisionChannel for Channel {
 #[allow(clippy::unused_async)]
 async fn load_files(path: PathBuf, injector: Injector<DirEntry>) {
     let current_dir = std::env::current_dir().unwrap();
-    let walker = walk_builder(&path, *DEFAULT_NUM_THREADS).build_parallel();
+    let walker =
+        walk_builder(&path, *DEFAULT_NUM_THREADS, None).build_parallel();
 
     walker.run(|| {
         let injector = injector.clone();
@@ -134,7 +135,6 @@ async fn load_files(path: PathBuf, injector: Injector<DirEntry>) {
         Box::new(move |result| {
             if let Ok(entry) = result {
                 if entry.file_type().unwrap().is_file() {
-                    // Send the path via the async channel
                     let file_name = entry.file_name();
                     if proportion_of_printable_ascii_characters(
                         file_name.as_bytes(),
