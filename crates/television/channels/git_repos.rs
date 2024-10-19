@@ -23,6 +23,7 @@ pub struct Channel {
     result_count: u32,
     total_count: u32,
     running: bool,
+    icon: FileIcon,
 }
 
 impl Channel {
@@ -44,10 +45,17 @@ impl Channel {
             result_count: 0,
             total_count: 0,
             running: false,
+            icon: FileIcon::from("git"),
         }
     }
 
-    const MATCHER_TICK_TIMEOUT: u64 = 10;
+    const MATCHER_TICK_TIMEOUT: u64 = 2;
+}
+
+impl Default for Channel {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl TelevisionChannel for Channel {
@@ -82,6 +90,7 @@ impl TelevisionChannel for Channel {
         self.running = status.running;
         let mut indices = Vec::new();
         let mut matcher = MATCHER.lock();
+        let icon = self.icon;
 
         snapshot
             .matched_items(
@@ -104,7 +113,7 @@ impl TelevisionChannel for Channel {
                     .with_name_match_ranges(
                         indices.map(|i| (i, i + 1)).collect(),
                     )
-                    .with_icon(FileIcon::from(&path))
+                    .with_icon(icon)
             })
             .collect()
     }
@@ -114,7 +123,7 @@ impl TelevisionChannel for Channel {
         snapshot.get_matched_item(index).map(|item| {
             let path = item.matcher_columns[0].to_string();
             Entry::new(path.clone(), PreviewType::Directory)
-                .with_icon(FileIcon::from(&path))
+                .with_icon(self.icon)
         })
     }
 
