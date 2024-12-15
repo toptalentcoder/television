@@ -63,6 +63,17 @@ impl From<&mut TelevisionChannel> for Channel {
                         .collect(),
                 )
             }
+            c @ TelevisionChannel::Dirs(_) => {
+                let entries = c.results(c.result_count(), 0);
+                Self::new(
+                    entries
+                        .iter()
+                        .map(|entry| PathBuf::from(&entry.name))
+                        .collect::<HashSet<_>>()
+                        .into_iter()
+                        .collect(),
+                )
+            }
             _ => unreachable!(),
         }
     }
